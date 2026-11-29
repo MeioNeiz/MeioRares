@@ -2,7 +2,7 @@
 
 Ran past a rare without noticing? A sound, a line in the middle of your screen and a Target button the moment one shows up.
 
-For WoW Forever.
+For WoW Forever. Does one job: rares, spotted and remembered.
 
 ![Before: a rare elite's nameplate among normal ogres, easy to miss. With Meio Rares: a line naming Foulbelly, rare elite level 34, where it is and how often you've seen it, with a Target Foulbelly button below](docs/before-after.png)
 
@@ -24,7 +24,7 @@ When a rare or rare elite shows up on a nameplate, as your target or under your 
 - Beside RareScanner or on its own: RareScanner knows where rares spawn; Meio Rares keeps your own record, how often and how long ago you saw each one and what it dropped for you
 - Turn on enemy nameplates (V) to catch rares from further away
 
-Settings: Esc > Options > AddOns > MeioRares, or `/rares settings`.
+Settings: Esc > Options > AddOns > MeioRares, or `/rares settings`. New extras start off.
 
 - `/rares` - the rares you have seen and where
 - `/rares test` - show a test alert (drag it to move it)
