@@ -5,6 +5,8 @@
 ## Author: MeioNeiz
 ## X-Website: https://github.com/MeioNeiz/MeioRares
 ## X-License: MIT
+## X-Curse-Project-ID: 1841208
+## X-Wago-ID: x61xVBN1
 ## Category: Meio
 ## IconTexture: Interface\Icons\INV_Misc_Spyglass_03
 ## AddonCompartmentFunc: MeioRares_OnAddonCompartmentClick
