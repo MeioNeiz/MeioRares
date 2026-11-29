@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: MeioRares
+## Notes: Alert with sound and a target button when a rare shows up, a list of every rare you have seen, map pins where, and what they dropped. /rares
+## Version: 0.1.0
+## Author: MeioNeiz
+## X-Website: https://github.com/MeioNeiz/MeioRares
+## X-License: MIT
+## Category: Meio
+## IconTexture: Interface\Icons\INV_Misc_Spyglass_03
+## AddonCompartmentFunc: MeioRares_OnAddonCompartmentClick
+## SavedVariables: MeioRaresDB
+## SavedVariablesPerCharacter: MeioRaresCharDB
+
+Core.lua
+Loot.lua
+Alert.lua
+List.lua
+Pins.xml
+Pins.lua
+Settings.lua

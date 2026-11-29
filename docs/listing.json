@@ -1,0 +1,17 @@
+{
+  "title": "Meio Rares",
+  "summary": "Alerts you with a sound and a Target button when a rare shows up, and remembers where.",
+  "cfCategory": "Map & Minimap",
+  "cfExtra": ["Quests & Leveling"],
+  "wagoCategories": ["Map & Minimap", "Quests & Leveling"],
+  "gallery": [
+    {"file": "before-after.png", "title": "Rare alert",
+     "description": "A rare elite among normal mobs, then the Meio Rares alert with where it is and a Target button"},
+    {"file": "list.png", "title": "Rares you have seen",
+     "description": "The /rares list: every rare and treasure you met, where, how often and how long ago"},
+    {"file": "map-pins.png", "title": "Map pins",
+     "description": "Pins on the world map where you saw each rare, with how often and when"},
+    {"file": "loot.png", "title": "What it dropped",
+     "description": "A rare's tooltip with the items you looted from it and how often"}
+  ]
+}

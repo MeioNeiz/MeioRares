@@ -1,0 +1,12 @@
+package-as: MeioRares
+
+move-folders:
+  MeioRares/addons/MeioRares: MeioRares
+
+ignore:
+  - docs
+  - README.md
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown

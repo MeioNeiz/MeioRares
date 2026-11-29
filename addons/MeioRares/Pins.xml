@@ -1,0 +1,6 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <!-- our own template, so our pins get their own pool in WorldMapFrame.pinPools -->
+  <Frame name="MeioRaresPinTemplate" mixin="MeioRaresPinMixin" enableMouse="true" virtual="true">
+    <Size x="20" y="20"/>
+  </Frame>
+</Ui>
