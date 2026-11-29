@@ -8,7 +8,7 @@
     {"file": "before-after.png", "title": "Rare alert",
      "description": "A rare elite among normal mobs, then the Meio Rares alert with where it is and a Target button"},
     {"file": "list.png", "title": "Rares you have seen",
-     "description": "The /rares list: every rare and treasure you met, where, how often and how long ago"},
+     "description": "The /rares list: every rare you met, where, how often and how long ago"},
     {"file": "map-pins.png", "title": "Map pins",
      "description": "Pins on the world map where you saw each rare, with how often and when"},
     {"file": "loot.png", "title": "What it dropped",

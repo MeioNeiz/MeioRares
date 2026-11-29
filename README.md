@@ -8,7 +8,7 @@ For WoW Forever.
 
 ## What it does
 
-When a rare or rare elite shows up on a nameplate, as your target or under your mouse, you hear a raid warning and get its name, level and place. Click the button to target it.
+When a rare or rare elite shows up on a nameplate, as your target or under your mouse, you hear a raid warning and get its name, level and place. Click the button to target it (out of combat).
 
 - Every rare you meet is remembered: `/rares` lists where and when, newest first
 - Pins on the world map and minimap where you saw each one
@@ -17,11 +17,12 @@ When a rare or rare elite shows up on a nameplate, as your target or under your 
 
 - What each rare dropped when you looted it
 
-![A rare's tooltip in the list: Foulbelly looted 2 times, Silk Cloth 2 of 2, Master Hunter's Rifle 1 of 2 and three gems](docs/loot.png)
+![A rare's tooltip in the list: Foulbelly seen 3 times at Boulderfist Hall and looted 2 times, Silk Cloth 2 of 2, Master Hunter's Rifle 1 of 2 and two gems](docs/loot.png)
 
 - Ignore a rare you don't care about: right-click it in the list
 - See the rares your other characters met, in the list and on the map
-- Works on its own or beside RareScanner. It knows only the rares you have seen yourself: no spawn database
+- Beside RareScanner or on its own: RareScanner knows where rares spawn; Meio Rares keeps your own record, how often and how long ago you saw each one and what it dropped for you
+- Turn on enemy nameplates (V) to catch rares from further away
 
 Settings: Esc > Options > AddOns > MeioRares, or `/rares settings`.
 
