@@ -1,5 +1,12 @@
 # MeioRares
 
+## 0.2.0
+
+- Turn on Spawn points to see where unseen rares can appear. Requires Questie.
+- Far nameplates extends detection range when enabled. Turning it off restores
+  the previous nameplate settings.
+- Ignore commands recognise names typed in lowercase Cyrillic.
+
 ## 0.1.0
 
 First release.

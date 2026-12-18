@@ -9,6 +9,8 @@ local TEMPLATE = "MeioRaresPinTemplate"
 -- sightings of one rare on one map closer than this (map units) make one pin
 local MERGE = 0.02
 local SIZE_MAP, SIZE_MINIMAP = 20, 14
+-- spawn points of rares not seen yet: smaller and faded, so seen ones stand out
+local SPAWN_SCALE, SPAWN_ALPHA = 0.7, 0.7
 -- spots farther than this from the player are skipped until the next near pass
 local NEAR_YD = 600
 local MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
@@ -45,12 +47,18 @@ function ns.Spots(mapID)
         end
     end
     for _, spot in ipairs(list) do table.sort(spot.times, function(a, b) return a > b end) end
+    for _, spot in ipairs(ns.SpawnSpots(mapID)) do list[#list + 1] = spot end
     return list
 end
 
 ------------------------------------------------------------------------------- look
 
+function ns.PinSize(spot, size)
+    return spot.spawn and math.floor(size * SPAWN_SCALE + 0.5) or size
+end
+
 function ns.PaintPin(f, spot, size)
+    size = ns.PinSize(spot, size)
     if not f.Icon then
         f.Ring = f:CreateTexture(nil, "BACKGROUND")
         f.Ring:SetPoint("CENTER")
@@ -70,6 +78,51 @@ function ns.PaintPin(f, spot, size)
     f.Icon:SetSize(size - 2, size - 2)
     f.Icon:SetTexture(ns.ICON[spot.rec.kind] or ns.ICON.rare)
     f.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    f:SetAlpha(spot.spawn and SPAWN_ALPHA or 1)
+end
+
+local function Levels(rec)
+    local lo, hi = tonumber(rec.minLevel), tonumber(rec.maxLevel)
+    if not lo or lo <= 0 then return "" end
+    return (hi and hi > lo) and (", level " .. lo .. "-" .. hi) or (", level " .. lo)
+end
+
+local function SpawnLines(rec, shift)
+    local kind = ns.KIND[rec.kind] or ns.KIND.rare
+    GameTooltip:AddLine(kind.label .. Levels(rec), 1, 1, 1)
+    GameTooltip:AddLine("Spawns here; not seen yet", 1, 1, 1)
+    if shift then
+        GameTooltip:AddLine(MUTED .. "Spawn points from QuestieDB|r")
+        GameTooltip:AddLine(MUTED .. "NPC " .. rec.npcID .. "|r")
+    end
+end
+
+local function SeenLines(spot, shift)
+    local rec = spot.rec
+    local kind = ns.KIND[rec.kind] or ns.KIND.rare
+    GameTooltip:AddLine(kind.label .. (rec.level and rec.level > 0
+        and (", level " .. rec.level) or ""), 1, 1, 1)
+    GameTooltip:AddLine("Seen here " .. ns.Times(#spot.times) .. ", last "
+        .. ns.Ago(spot.times[1]), 1, 1, 1)
+    local others
+    for key in pairs(spot.who) do
+        if not ns.IsMe(key) then others = true break end
+    end
+    if others then
+        local names = {}
+        for key in pairs(spot.who) do names[#names + 1] = ns.WhoName(key) end
+        table.sort(names)
+        GameTooltip:AddLine(MUTED .. "Seen by|r " .. table.concat(names, ", "), 1, 1, 1)
+    end
+    if rec.lastDead and rec.lastDead >= (rec.last or 0) then
+        GameTooltip:AddLine(MUTED .. "Last seen dead|r")
+    end
+    if shift then
+        for j = 2, #spot.times do
+            GameTooltip:AddLine(MUTED .. ns.Ago(spot.times[j]) .. "|r")
+        end
+        if rec.npcID then GameTooltip:AddLine(MUTED .. "NPC " .. rec.npcID .. "|r") end
+    end
 end
 
 -- spots: one or more pins under the mouse
@@ -80,30 +133,7 @@ function ns.PinTooltip(owner, anchor, spots)
         local rec = spot.rec
         if i > 1 then GameTooltip:AddLine(" ") end
         GameTooltip:AddLine(ns.Colored(rec))
-        local kind = ns.KIND[rec.kind] or ns.KIND.rare
-        GameTooltip:AddLine(kind.label .. (rec.level and rec.level > 0
-            and (", level " .. rec.level) or ""), 1, 1, 1)
-        GameTooltip:AddLine("Seen here " .. ns.Times(#spot.times) .. ", last "
-            .. ns.Ago(spot.times[1]), 1, 1, 1)
-        local others
-        for key in pairs(spot.who) do
-            if not ns.IsMe(key) then others = true break end
-        end
-        if others then
-            local names = {}
-            for key in pairs(spot.who) do names[#names + 1] = ns.WhoName(key) end
-            table.sort(names)
-            GameTooltip:AddLine(MUTED .. "Seen by|r " .. table.concat(names, ", "), 1, 1, 1)
-        end
-        if rec.lastDead and rec.lastDead >= (rec.last or 0) then
-            GameTooltip:AddLine(MUTED .. "Last seen dead|r")
-        end
-        if shift then
-            for j = 2, #spot.times do
-                GameTooltip:AddLine(MUTED .. ns.Ago(spot.times[j]) .. "|r")
-            end
-            if rec.npcID then GameTooltip:AddLine(MUTED .. "NPC " .. rec.npcID .. "|r") end
-        end
+        if spot.spawn then SpawnLines(rec, shift) else SeenLines(spot, shift) end
     end
     if not shift and not GameTooltip.meioShiftHint then
         GameTooltip.meioShiftHint = true
@@ -125,7 +155,8 @@ end
 function Pin:OnAcquired(spot)
     self.spot = spot
     self:UseFrameLevelType("PIN_FRAME_LEVEL_VIGNETTE")
-    self:SetSize(SIZE_MAP, SIZE_MAP)
+    local size = ns.PinSize(spot, SIZE_MAP)
+    self:SetSize(size, size)
     ns.PaintPin(self, spot, SIZE_MAP)
     self:SetPosition(spot.x, spot.y)
 end
@@ -221,13 +252,16 @@ local function BuildWorld()
     local out = {}
     if not C_Map.GetWorldPosFromMapPos then return out end
     for _, spot in ipairs(ns.Spots()) do
-        local ok, instance, pos = pcall(C_Map.GetWorldPosFromMapPos, spot.mapID,
-            CreateVector2D(spot.x, spot.y))
-        if ok and pos then
-            local north, west = pos:GetXY()
-            spot.a, spot.b, spot.place = west, north, instance
-            out[#out + 1] = spot
+        -- spawn spots are kept between rebuilds: their world position is worked out once
+        if not (spot.spawn and spot.a) then
+            local ok, instance, pos = pcall(C_Map.GetWorldPosFromMapPos, spot.mapID,
+                CreateVector2D(spot.x, spot.y))
+            if ok and pos then
+                local north, west = pos:GetXY()
+                spot.a, spot.b, spot.place = west, north, instance
+            end
         end
+        if spot.a then out[#out + 1] = spot end
     end
     return out
 end
@@ -311,7 +345,8 @@ local function Place(force)
                 local f = Frame(n)
                 if f.spot ~= spot then
                     f.spot = spot
-                    f:SetSize(SIZE_MINIMAP, SIZE_MINIMAP)
+                    local size = ns.PinSize(spot, SIZE_MINIMAP)
+                    f:SetSize(size, size)
                     ns.PaintPin(f, spot, SIZE_MINIMAP)
                     f:SetFrameLevel(Minimap:GetFrameLevel() + 5)
                 end

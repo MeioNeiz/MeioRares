@@ -13,7 +13,11 @@ local SIGHTING_GAP = 120 -- seen again within this, same map: the same sighting
 local KEEP_SIGHTINGS = 20
 
 local DEFAULTS = { enabled = true, sound = true, chat = true, treasures = true, flash = true,
-    pins = true, all = false }
+    pins = true, spawns = false, all = false, range = false }
+-- Forever's classic world has no vignettes: rares show only through enemy nameplates, as
+-- far as nameplateMaxDistance (41 by default). RareScanner's author says Forever takes 80;
+-- the client clamps a bigger value, so we read it back.
+local FAR = 80
 
 local db, char
 local me -- "Name-Realm"
@@ -143,6 +147,7 @@ function ns.Seen(r)
     if alerted[key] and t - alerted[key] < ALERT_AGAIN then return end
     alerted[key] = t
     ns.Alert(rec, rec.sightings[#rec.sightings])
+    ns.RangeHint()
     if db.chat then
         local s = ns.Colored(rec) .. " (" .. ns.KIND[rec.kind].label:lower()
             .. (rec.level and rec.level > 0 and (", " .. rec.level) or "") .. ") - "
@@ -150,6 +155,42 @@ function ns.Seen(r)
         if rec.count > 1 then s = s .. " - seen " .. ns.Times(rec.count) end
         Say(s)
     end
+end
+
+------------------------------------------------------------------------------- range
+
+function ns.Reach() return tonumber(Call(GetCVar, "nameplateMaxDistance")) end
+local function PlatesOn() return Call(GetCVar, "nameplateShowEnemies") == "1" end
+
+local rangePending
+-- CVars change only out of combat; what they were before is kept so off puts them back
+function ns.ApplyRange()
+    if InCombatLockdown() then rangePending = true return end
+    rangePending = nil
+    if db.range then
+        db.rangeWas = db.rangeWas or { show = Call(GetCVar, "nameplateShowEnemies"),
+            dist = Call(GetCVar, "nameplateMaxDistance") }
+        pcall(SetCVar, "nameplateShowEnemies", "1")
+        if (ns.Reach() or 0) < FAR then pcall(SetCVar, "nameplateMaxDistance", tostring(FAR)) end
+    elseif db.rangeWas then
+        if db.rangeWas.show then pcall(SetCVar, "nameplateShowEnemies", db.rangeWas.show) end
+        if db.rangeWas.dist then pcall(SetCVar, "nameplateMaxDistance", db.rangeWas.dist) end
+        db.rangeWas = nil
+    end
+end
+
+function ns.RangeWords()
+    if not PlatesOn() then return "enemy nameplates off: only what you target or mouse over" end
+    return "up to " .. (ns.Reach() or "?") .. " yards"
+end
+
+-- once ever, with the first alert: say how to see rares from further away
+function ns.RangeHint()
+    if db.range or db.rangeHint then return end
+    db.rangeHint = true
+    if PlatesOn() and (ns.Reach() or 0) >= FAR then return end
+    Say("rares show through enemy nameplates, now " .. ns.RangeWords() .. ". "
+        .. "|cffffd100/rares range on|r to see them from up to " .. FAR .. " yards")
 end
 
 ------------------------------------------------------------------------------- ignore
@@ -160,14 +201,26 @@ function ns.IsIgnored(name)
     return name and db.ignored[name:lower()] ~= nil
 end
 
+-- lower() folds ASCII only: a name typed in lowercase Cyrillic would miss the unit's own
+local function SameName(a, b)
+    if strcmputf8i then return strcmputf8i(a, b) == 0 end
+    return a:lower() == b:lower()
+end
+
 -- name as typed or from a record; stored with its own spelling for the list
 function ns.SetIgnored(name, on)
     if not name or name == "" then return end
-    local key = name:lower()
-    for _, rec in pairs(char.seen) do
-        if rec.name and rec.name:lower() == key then name = rec.name break end
+    local known
+    for _, ignored in pairs(db.ignored) do
+        if SameName(ignored, name) then known = ignored break end
     end
-    db.ignored[key] = on and name or nil
+    if not known then
+        for _, rec in pairs(char.seen) do
+            if rec.name and SameName(rec.name, name) then known = rec.name break end
+        end
+    end
+    name = known or name
+    db.ignored[name:lower()] = on and name or nil
     ns.Changed()
     return name
 end
@@ -364,9 +417,12 @@ ns.TOGGLES = {
     treasures = "Alert for treasure on the minimap too",
     flash = "Flash the game in the taskbar",
     pins = "Pin where you saw them on the world map and minimap",
+    spawns = "Pin where rares you have not seen yet spawn (from QuestieDB), faded",
     all = "Show rares your other characters saw too, in the list and on the map",
+    range = "Turn on enemy nameplates as far as they reach, so rares show from further away",
 }
-local TOGGLE_ORDER = { "enabled", "sound", "chat", "treasures", "flash", "pins", "all" }
+local TOGGLE_ORDER = { "enabled", "sound", "chat", "treasures", "flash", "range", "pins",
+    "spawns", "all" }
 local WORD = { enabled = "alerts" } -- /rares alerts on|off
 
 local function Help()
@@ -375,7 +431,9 @@ local function Help()
     Line("/rares", "the rares you have seen and where")
     for _, key in ipairs(TOGGLE_ORDER) do
         Line("/rares " .. (WORD[key] or key) .. " on||off",
-            ns.TOGGLES[key]:lower() .. " (now " .. OnOff(db[key]) .. ")")
+            ns.TOGGLES[key]:lower() .. " (now " .. OnOff(db[key])
+            .. (key == "range" and ("; " .. ns.RangeWords()) or "")
+            .. (key == "spawns" and not ns.HaveQuestieDB() and "; needs QuestieDB" or "") .. ")")
     end
     Line("/rares ignore <name>", "no more alerts for that rare; still remembered "
         .. "(right-click it in the list)")
@@ -415,8 +473,12 @@ SlashCmdList.MEIORARES = function(msg)
         Say(#names == 0 and "you ignore no rares" or ("ignored: " .. table.concat(names, ", ")))
     elseif key and (arg == "on" or arg == "off") then
         db[key] = arg == "on"
-        Say(ns.TOGGLES[key]:lower() .. " " .. OnOff(db[key]))
-        if key == "pins" or key == "all" then ns.Changed() end
+        if key == "range" then ns.ApplyRange() end
+        Say(ns.TOGGLES[key]:lower() .. " " .. OnOff(db[key])
+            .. (key == "range" and (" (" .. (rangePending and "after this fight"
+            or ns.RangeWords()) .. ")") or ""))
+        if key == "spawns" then ns.ScanSpawns() end
+        if key == "pins" or key == "all" or key == "spawns" then ns.Changed() end
     elseif cmd == "test" then
         ns.TestAlert()
     elseif cmd == "reset" then
@@ -452,6 +514,7 @@ pcall(f.RegisterEvent, f, "VIGNETTE_MINIMAP_UPDATED")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_LOGOUT")
+f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
         if arg1 == ADDON then Init() end
@@ -459,6 +522,10 @@ f:SetScript("OnEvent", function(_, event, arg1)
         return
     elseif event == "PLAYER_LOGIN" or event == "PLAYER_LOGOUT" then
         Mirror()
+        -- nameplateMaxDistance is saved per character: an alt starts at 41 again
+        if event == "PLAYER_LOGIN" and db.range then ns.ApplyRange() end
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if rangePending then ns.ApplyRange() end
     elseif event == "NAME_PLATE_UNIT_ADDED" then
         ns.CheckUnit(arg1)
     elseif event == "PLAYER_TARGET_CHANGED" then

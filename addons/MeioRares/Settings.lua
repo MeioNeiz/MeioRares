@@ -6,14 +6,19 @@ local category, layout
 -- short: longer names are cut off in the panel; the tooltip has the full words
 local LABEL = { enabled = "Alert for rares", sound = "Sound", chat = "Chat line",
     treasures = "Treasure too", flash = "Flash taskbar", pins = "Map pins",
-    all = "All characters" }
+    all = "All characters", range = "Far nameplates",
+    spawns = "Spawn points" }
 
 local function Checkbox(key, tip)
     local setting = Settings.RegisterAddOnSetting(category, "MEIORARES_" .. key:upper(), key,
         ns.db, Settings.VarType.Boolean, LABEL[key], ns.db[key])
     Settings.CreateCheckbox(category, setting, tip)
     if setting.SetValueChangedCallback then
-        setting:SetValueChangedCallback(function() ns.Changed() end)
+        setting:SetValueChangedCallback(function()
+            if key == "range" then ns.ApplyRange() end
+            if key == "spawns" then ns.ScanSpawns() end
+            ns.Changed()
+        end)
     end
 end
 
@@ -34,11 +39,16 @@ local function Register()
         .. "/rares treasures on||off")
     Checkbox("flash", "Flash the game's taskbar icon when a rare shows up while you are in "
         .. "another window. /rares flash on||off")
+    Checkbox("range", "Rares show only through enemy nameplates, as far as they reach (41 "
+        .. "yards by default). On: enemy nameplates on, out to 80 yards; off puts back what "
+        .. "you had. /rares range on||off")
     if CreateSettingsListSectionHeaderInitializer then
         layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("List and map"))
     end
     Checkbox("pins", "A pin on the world map and the minimap at each place you saw a rare; "
         .. "hover it for when. Ignored rares get none. /rares pins on||off")
+    Checkbox("spawns", "Smaller faded pins where rares you have not seen yet spawn, from "
+        .. "QuestieDB (comes with Questie). Shown while Map pins is on. /rares spawns on||off")
     Checkbox("all", "The list and the map pins show rares your other characters saw too. A "
         .. "character's rares show once it has logged in with MeioRares. /rares all on||off")
     if CreateSettingsButtonInitializer then

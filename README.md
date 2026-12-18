@@ -10,6 +10,9 @@ For WoW Forever. Does one job: rares, spotted and remembered.
 
 When a rare or rare elite shows up on a nameplate, as your target or under your mouse, you hear a raid warning and get its name, level and place. Click the button to target it (out of combat).
 
+- Optional spawn pins for unseen rares with Questie. Use `/rares spawns on`.
+- Use `/rares range on` for longer enemy nameplate range. Turning the option off
+  restores your nameplate settings.
 - Every rare you meet is remembered: `/rares` lists where and when, newest first
 - Pins on the world map and minimap where you saw each one
 
